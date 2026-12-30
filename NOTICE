@@ -1,0 +1,38 @@
+XGC Qt 5.15.19 Toolchain (xgc-qt515-runtime / xgc-qt515-dev)
+Copyright (c) 2026 XGroundControl Maintainers
+
+License Scope Separation:
+  1. Unmodified upstream Qt 5.15.19 (qtbase + qtsvg submodules only) runtime
+     libraries and plugins are distributed under LGPL-3.0-only OR GPL-3.0-only.
+     Upstream Qt 5.15.19 host build tools shipped in xgc-qt515-dev (qmake, moc,
+     uic, rcc, qlalr, qvkgen, syncqt.pl) are distributed under GPL-3.0-only WITH
+     Qt-GPL-exception-1.0. Bundled Qt src/3rdparty/* components retain their
+     upstream open-source licenses. The repository's Corresponding Source
+     build/install control scripts (packaging/{checksums.sha256,fetch-sources.sh,
+     build-qt515.sh,package-debs.sh,build-debs-in-docker.sh,
+     collect-qt-third-party-notices.py}, packaging/debian/*.in, ci/Dockerfile,
+     ci/apt-host-*.txt) are licensed under LGPL-3.0-only OR (GPL-3.0-only WITH
+     Qt-GPL-exception-1.0) with ZERO noncommercial restriction.
+  2. Independent XGC original tools, consumer guards, verification suites, and
+     release metadata (cmake/XgcQt515Guard.cmake, packaging/verify-qt515-debs.sh,
+     tests/*, scripts/verify-offline-pipeline.sh, .xgc2/*, contracts/index.json)
+     are licensed under LicenseRef-XGC-NonCommercial-1.0. See LICENSE for the
+     complete enumerated file-path boundary.
+
+Dynamic Relinking (LGPL-3.0 Section 4(d)(1)):
+  All Qt shared libraries and plugins under /opt/xgc/toolchains/qt/5.15.19 are
+  dynamically linked using DT_RUNPATH ($ORIGIN / $ORIGIN/../../lib; never
+  DT_RPATH) so users may replace or override them via LD_LIBRARY_PATH.
+
+Durable Anonymous Complete Corresponding Source (CCS):
+  - Embedded directly inside xgc-qt515-dev under
+    /usr/share/xgc-qt515/corresponding-source/ (both SHA-256-verified upstream
+    Qt 5.15.19 .tar.xz archives, exact build/packaging scripts, ci/Dockerfile,
+    ci/apt-host-<suite>.txt, config.summary, and CCS_SHA256SUMS).
+  - Fetchable anonymously from https://apt.xgroundcontrol.com via
+    `apt-get download xgc-qt515-dev=<version>` or deterministic pool URL
+    `https://apt.xgroundcontrol.com/pool/<suite>/main/x/xgc-qt515-dev/xgc-qt515-dev_<version>_amd64.deb`,
+    matching public tag `https://github.com/XGroundControl/xgc-qt515/tree/v<base_version>`.
+  - Upstream archives and obligations reference:
+    - https://download.qt.io/archive/qt/5.15/5.15.19/submodules/
+    - https://www.qt.io/development/open-source-lgpl-obligations

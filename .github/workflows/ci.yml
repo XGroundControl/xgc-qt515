@@ -1,0 +1,102 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  build-debs:
+    permissions:
+      contents: read
+    name: build-debs (${{ matrix.distribution }}, ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {distribution: focal, arch: amd64, runner: ubuntu-24.04, image: "ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-dev:1.0.0@sha256:d41236a6f40b6da579558d0d28ff6065eb1b796b043b29d1baafc3f1f6ab4208", runtime_base_image: "ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-base:1.0.0@sha256:485d42d90ba658f21e396addcd5548fa941bfd83bc03f4f2b96e9f85c6eb29c4"}
+          - {distribution: noble, arch: amd64, runner: ubuntu-24.04, image: "ghcr.io/xgc-team/xgc2-images/xgc2-build-noble-dev:1.0.0@sha256:c6d65f38a18bf53c3c8826e3bb852775cc7e14d437ec20ec59f4064f83f49f0e", runtime_base_image: "ghcr.io/xgc-team/xgc2-images/xgc2-build-noble-base:1.0.0@sha256:c5e06fa8258a2af4f5e434cca1ded2f8f3df168636f060f2457a2f8bef25dcd1"}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run offline compliance and CMake guard checks
+        run: bash scripts/verify-offline-pipeline.sh
+      - name: Reclaim unused runner disk space before Qt 5.15.19 build
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
+      - name: Build, package (dpkg-shlibdeps + CCS), and strict-verify dual debs (${{ matrix.distribution }}/${{ matrix.arch }})
+        run: |
+          set -euo pipefail
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          version="$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          deb_version="${version}~${{ matrix.distribution }}"
+          install -d debs .ci/build-manifests
+          bash packaging/build-debs-in-docker.sh \
+            --image "${{ matrix.image }}" \
+            --distro "${{ matrix.distribution }}" \
+            --arch "${{ matrix.arch }}" \
+            --version "${deb_version}" \
+            --base-version "${version}" \
+            --output-dir "$GITHUB_WORKSPACE/debs" \
+            --work-dir "$RUNNER_TEMP/xgc-qt515-${{ matrix.distribution }}-${{ matrix.arch }}"
+      - name: Verify clean non-dev runtime cold-install, ldd, maps and LGPLv3 swap (${{ matrix.distribution }}/${{ matrix.arch }})
+        run: |
+          set -euo pipefail
+          version="$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          deb_version="${version}~${{ matrix.distribution }}"
+          bash packaging/verify-clean-runtime-in-docker.sh \
+            --base-image "${{ matrix.runtime_base_image }}" \
+            --distro "${{ matrix.distribution }}" \
+            --arch "${{ matrix.arch }}" \
+            --version "${deb_version}" \
+            --deb-dir "$GITHUB_WORKSPACE/debs" \
+            --smoke-bin "$RUNNER_TEMP/xgc-qt515-${{ matrix.distribution }}-${{ matrix.arch }}/smoke-bin/qt515_tls_smoke"
+      - name: Verify independent external SDK consumer build and run (${{ matrix.distribution }}/${{ matrix.arch }})
+        run: |
+          set -euo pipefail
+          version="$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          deb_version="${version}~${{ matrix.distribution }}"
+          bash packaging/verify-external-sdk-in-docker.sh \
+            --dev-image "${{ matrix.image }}" \
+            --distro "${{ matrix.distribution }}" \
+            --arch "${{ matrix.arch }}" \
+            --version "${deb_version}" \
+            --deb-dir "$GITHUB_WORKSPACE/debs"
+      - name: Record strict source-bound build manifest
+        run: |
+          set -euo pipefail
+          version="$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          python3 .xgc2/scripts/xgc2_artifact_manifest.py build \
+            --deb-dir debs \
+            --output-dir .ci/build-manifests \
+            --product xgc-qt515 \
+            --product-version "$version" \
+            --distribution "${{ matrix.distribution }}" \
+            --architecture "${{ matrix.arch }}" \
+            --source-sha "$GITHUB_SHA" \
+            --ci-run-id "$GITHUB_RUN_ID" \
+            --ci-workflow "$GITHUB_WORKFLOW" \
+            --ci-workflow-ref "$GITHUB_WORKFLOW_REF"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: github.event_name == 'push'
+        with:
+          name: xgc-qt515-${{ matrix.distribution }}-${{ matrix.arch }}
+          path: |
+            debs/*.deb
+            .ci/build-manifests/*.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

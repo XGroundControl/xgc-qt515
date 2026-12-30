@@ -1,0 +1,11 @@
+name: ci-bootstrap-gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: XGroundControl/xgc-ci-actions/.github/workflows/reusable-check-ci-bootstrap.yml@6bd5d639a1d6c55d7ce2dbd4b5a801a04125d28a
