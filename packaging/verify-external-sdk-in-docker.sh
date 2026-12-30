@@ -56,9 +56,14 @@ docker run --rm --platform "linux/${ARCH}" \
 
     expected_ssl="1.1."
     if [[ "${DISTRO}" == "noble" ]]; then expected_ssl="3."; fi
-    QT_QPA_PLATFORM=offscreen QT_DEBUG_PLUGINS=1 \
+    if ! QT_QPA_PLATFORM=offscreen QT_DEBUG_PLUGINS=1 \
       /tmp/ext-build/external_sdk_probe --expected-ssl-prefix "${expected_ssl}" --dump-maps /tmp/ext.maps \
-      > /tmp/ext.stdout 2> /tmp/ext-plugins.log
+      > /tmp/ext.stdout 2> /tmp/ext-plugins.log; then
+      echo "[FAIL] external_sdk_probe exited non-zero:" >&2
+      cat /tmp/ext.stdout >&2 || true
+      tail -n 100 /tmp/ext-plugins.log >&2 || true
+      exit 1
+    fi
     cat /tmp/ext.stdout
 
     bash /repo/tests/verify_single_qt_maps.sh \

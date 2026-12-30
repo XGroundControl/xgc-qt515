@@ -116,12 +116,32 @@ bash "${REPO_ROOT}/tests/run_guard_tests.sh" \
   --guard "${REPO_ROOT}/cmake/XgcQt515Guard.cmake" \
   --out-json "${WORK}/guard-results.json"
 
-echo "=== [3/8] Running verify_single_qt_maps.sh --self-test (14 cases) ==="
+echo "=== [3/8] Running verify_single_qt_maps.sh --self-test (16 cases) ==="
 bash "${REPO_ROOT}/tests/verify_single_qt_maps.sh" --self-test
 
 echo "=== [4/8] Running verify_lgplv3_swap.sh --self-test (4 ELF cases: ok/rpath/exit42/timeout124) ==="
 bash "${REPO_ROOT}/tests/verify_lgplv3_swap.sh" --self-test
 bash "${REPO_ROOT}/packaging/verify-clean-runtime-in-docker.sh" --self-test-ldd-parser
+# Verify Stage 2a --run-in-container env & CLI argument propagation for focal & noble + fail-closed missing/invalid checks
+rt_script="${REPO_ROOT}/packaging/verify-clean-runtime-in-docker.sh"
+grep -Fq -- '--distro "${DISTRO}" --arch "${ARCH}" --version "${VERSION}" --run-in-container' "${rt_script}" || {
+  echo "[FAIL] verify-clean-runtime-in-docker.sh docker invocation must pass --distro/--arch/--version before --run-in-container" >&2; exit 1
+}
+focal_ctx="$(DISTRO=focal ARCH=amd64 VERSION="${VERSION}~focal" bash "${rt_script}" --run-in-container --dry-run-validate)"
+grep -Fq "DISTRO=focal ARCH=amd64 VERSION=${VERSION}~focal EXPECTED_SSL=1.1. RT_DEB=/debs/xgc-qt515-runtime_${VERSION}~focal_amd64.deb" <<<"${focal_ctx}" || {
+  echo "[FAIL] Stage 2a focal env propagation mismatch: ${focal_ctx}" >&2; exit 1
+}
+noble_ctx="$(env -u DISTRO -u ARCH -u VERSION bash "${rt_script}" --distro noble --arch amd64 --version "${VERSION}~noble" --run-in-container --dry-run-validate)"
+grep -Fq "DISTRO=noble ARCH=amd64 VERSION=${VERSION}~noble EXPECTED_SSL=3. RT_DEB=/debs/xgc-qt515-runtime_${VERSION}~noble_amd64.deb" <<<"${noble_ctx}" || {
+  echo "[FAIL] Stage 2a noble CLI propagation mismatch: ${noble_ctx}" >&2; exit 1
+}
+if env -u DISTRO -u VERSION bash "${rt_script}" --run-in-container --dry-run-validate >/dev/null 2>&1; then
+  echo "[FAIL] Stage 2a --run-in-container failed to reject empty DISTRO/VERSION!" >&2; exit 1
+fi
+if env -u DISTRO -u VERSION bash "${rt_script}" --distro jammy --version "${VERSION}~jammy" --run-in-container --dry-run-validate >/dev/null 2>&1; then
+  echo "[FAIL] Stage 2a --run-in-container failed to reject unsupported distro jammy!" >&2; exit 1
+fi
+echo "[PASS] Stage 2a --run-in-container env/CLI propagation & fail-closed checks PASSED (4/4: focal/1.1., noble/3., empty-fail, jammy-fail)"
 
 echo "=== [5/8] Running build-qt515.sh config.summary check + collect-qt-third-party-notices.py positive/negative suite ==="
 SYNTH_SRC="${WORK}/synthetic-qt-src"

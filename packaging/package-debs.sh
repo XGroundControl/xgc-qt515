@@ -22,7 +22,7 @@ OUTPUT_DIR=""
 DISTRO=""
 ARCH="amd64"
 VERSION=""
-BASE_VERSION="5.15.19-1"
+BASE_VERSION="${BASE_VERSION:-5.15.19-2}"
 TARBALLS_DIR=""
 QT_SRC_DIR=""
 SYNTHETIC_CCS_PLACEHOLDERS=0
@@ -34,7 +34,7 @@ usage() {
 Usage: $(basename "$0") --staged-qt DIR --config-summary FILE --output-dir DIR \\
   --distro focal|noble --version VER --qt-src-dir DIR \\
   (--tarballs-dir DIR | --synthetic-ccs-placeholders) \\
-  [--arch amd64] [--base-version 5.15.19-1] [--verify-existing-runpath]
+  [--arch amd64] [--base-version 5.15.19-2] [--verify-existing-runpath]
 USAGE
   exit 2
 }

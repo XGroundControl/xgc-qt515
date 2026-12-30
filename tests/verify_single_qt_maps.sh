@@ -313,7 +313,15 @@ run_mode_plugins() {
   while IFS= read -r line; do
     if [[ "$line" =~ loaded\ library\ \"([^\"]+)\" ]]; then
       lib_path="${BASH_REMATCH[1]}"
+      # Skip non-Qt QLibrary dlopen lines (bare names such as "crypto", "ssl", "Xcursor", "resolv",
+      # or non-Qt system .so files). Audit EVERY Qt plugin path and libQt5* library strictly fail-closed.
+      if [[ "$lib_path" != /* ]]; then
+        continue
+      fi
       canonical="$(normalize_prefix "$lib_path")"
+      if ! [[ "$canonical" =~ (/(qt5/)?plugins/|/qt5/|/libQt5[^/]*\.so|/(platforms|xcbglintegrations|imageformats|iconengines|platformthemes|platforminputcontexts|styles|bearer|sqldrivers|printsupport|wayland-[^/]+)/[^/]+\.so$) ]]; then
+        continue
+      fi
       loaded_count=$((loaded_count + 1))
       prefix="$(derive_qt_prefix_from_path "$canonical")"
       if [[ "$canonical" =~ /platforms/libq[^/]+\.so$ ]]; then
@@ -718,6 +726,26 @@ Cannot mix incompatible Qt library (5.15.13) with this library (5.15.19)
 EOF
   assert_fail "T7_contaminated_qt_debug_plugins_log" \
     run_mode_plugins --log "${tmpdir}/bad_plugins.log" --expected-qt-prefix /opt/xgc/toolchains/qt/5.15.19
+
+  # Fixture 6b: Clean Qt plugins alongside bare/system QLibrary dlopen lines ("crypto", "ssl", "Xcursor")
+  cat >"${tmpdir}/clean_plugins_with_qlibrary.log" <<'EOF'
+loaded library "/opt/xgc/toolchains/qt/5.15.19/plugins/platforms/libqoffscreen.so"
+loaded library "crypto"
+loaded library "ssl"
+loaded library "Xcursor"
+loaded library "/usr/lib/x86_64-linux-gnu/libXcursor.so.1"
+loaded library "/opt/xgc/toolchains/qt/5.15.19/plugins/sqldrivers/libqsqlite.so"
+EOF
+  assert_pass "T6b_qt_debug_plugins_with_bare_qlibrary" \
+    run_mode_plugins --log "${tmpdir}/clean_plugins_with_qlibrary.log" --expected-qt-prefix /opt/xgc/toolchains/qt/5.15.19
+
+  # Fixture 7b: Custom QT_PLUGIN_PATH leak outside expected prefix still fails closed
+  cat >"${tmpdir}/custom_plugin_leak.log" <<'EOF'
+loaded library "/opt/xgc/toolchains/qt/5.15.19/plugins/platforms/libqoffscreen.so"
+loaded library "/tmp/evil-qt/platformthemes/libqgtk3.so"
+EOF
+  assert_fail "T7b_custom_plugin_path_leak" \
+    run_mode_plugins --log "${tmpdir}/custom_plugin_leak.log" --expected-qt-prefix /opt/xgc/toolchains/qt/5.15.19
 
   # Fixture 8: Scenario dry-run matrix (3 scenarios x 2 distros)
   local d s

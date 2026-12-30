@@ -10,12 +10,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 BASE_IMAGE=""
-DISTRO=""
-ARCH="amd64"
-VERSION=""
+DISTRO="${DISTRO:-}"
+ARCH="${ARCH:-amd64}"
+VERSION="${VERSION:-}"
 DEB_DIR=""
 SMOKE_BIN=""
 SELF_TEST_LDD=0
+RUN_IN_CONTAINER=0
+DRY_RUN_VALIDATE=0
 EXPECTED_QT_LIB_PREFIX="/opt/xgc/toolchains/qt/5.15.19/lib/"
 
 # Strict ldd output parser for one ELF binary (pure bash + realpath -m, works in minimal base image):
@@ -125,60 +127,79 @@ while [[ $# -gt 0 ]]; do
     --deb-dir) DEB_DIR="$2"; shift 2 ;;
     --smoke-bin) SMOKE_BIN="$2"; shift 2 ;;
     --self-test-ldd-parser) SELF_TEST_LDD=1; shift ;;
-    --run-in-container)
-      # Internal entry point executed inside the clean non-dev runtime container
-      shift
-      fail() { echo "[FAIL] $*" >&2; exit 1; }
-      pass() { echo "[PASS] $*"; }
-
-      pre_dev="$(dpkg-query -W -f='${Package}\n' | grep -E -- '-dev$' || true)"
-      [[ -z "${pre_dev}" ]] || fail "Clean runtime base image unexpectedly contains -dev packages: ${pre_dev}"
-      pre_qt="$(dpkg-query -W -f='${Package}\n' | grep -E '^(libqt5|qtbase5|qt5-)' || true)"
-      [[ -z "${pre_qt}" ]] || fail "Clean runtime base image unexpectedly contains system Qt5: ${pre_qt}"
-      pass "Clean non-dev base container verified (0 -dev pkgs, 0 system Qt5)"
-
-      rt_deb="/debs/xgc-qt515-runtime_${VERSION}_${ARCH}.deb"
-      [[ -f "${rt_deb}" ]] || fail "Missing runtime deb: ${rt_deb}"
-      apt-get update
-      apt-get install -y --no-install-recommends "${rt_deb}"
-
-      post_dev="$(dpkg-query -W -f='${Package}\n' | grep -E -- '-dev$' || true)"
-      [[ -z "${post_dev}" ]] || fail "xgc-qt515-runtime pulled -dev packages: ${post_dev}"
-      post_qt="$(dpkg-query -W -f='${Package}\n' | grep -E '^(libqt5|qtbase5|qt5-|qtsvg5|qtchooser)' || true)"
-      [[ -z "${post_qt}" ]] || fail "xgc-qt515-runtime pulled system Qt5 packages: ${post_qt}"
-      pass "Cold-install verified clean: 0 -dev packages, 0 system Qt5 packages"
-
-      QT_PREFIX="/opt/xgc/toolchains/qt/5.15.19"
-      verify_ldd_tree "${QT_PREFIX}"
-
-      expected_ssl="1.1."
-      if [[ "${DISTRO}" == "noble" ]]; then expected_ssl="3."; fi
-      QT_QPA_PLATFORM=offscreen QT_DEBUG_PLUGINS=1 \
-        /smoke-bin/qt515_tls_smoke --gui --expected-ssl-prefix "${expected_ssl}" --dump-maps /tmp/runtime.maps \
-        > /tmp/smoke.stdout 2> /tmp/debug-plugins.log
-      cat /tmp/smoke.stdout
-
-      bash /repo/tests/verify_single_qt_maps.sh \
-        --mode maps \
-        --maps-file /tmp/runtime.maps \
-        --expected-qt-prefix "${QT_PREFIX}"
-
-      bash /repo/tests/verify_single_qt_maps.sh \
-        --mode plugins \
-        --log /tmp/debug-plugins.log \
-        --expected-qt-prefix "${QT_PREFIX}"
-
-      bash /repo/tests/verify_lgplv3_swap.sh \
-        --bin /smoke-bin/qt515_tls_smoke \
-        --qt-lib-dir "${QT_PREFIX}/lib" \
-        --bin-args "--version"
-
-      echo "[SUMMARY] Stage 2a clean non-dev runtime verification PASSED (${DISTRO}/${ARCH}, version=${VERSION})"
-      exit 0
-      ;;
+    --run-in-container) RUN_IN_CONTAINER=1; shift ;;
+    --dry-run-validate) DRY_RUN_VALIDATE=1; shift ;;
     *) echo "ERROR: Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+if [[ "${RUN_IN_CONTAINER}" -eq 1 ]]; then
+  # Internal entry point executed inside the clean non-dev runtime container
+  fail() { echo "[FAIL] $*" >&2; exit 1; }
+  pass() { echo "[PASS] $*"; }
+
+  [[ -n "${DISTRO}" && -n "${ARCH}" && -n "${VERSION}" ]] \
+    || fail "Container context missing required parameters (DISTRO='${DISTRO}', ARCH='${ARCH}', VERSION='${VERSION}')"
+  case "${DISTRO}" in
+    focal) expected_ssl="1.1." ;;
+    noble) expected_ssl="3." ;;
+    *) fail "Unsupported DISTRO in container context: '${DISTRO}' (expected focal or noble)" ;;
+  esac
+  rt_deb="/debs/xgc-qt515-runtime_${VERSION}_${ARCH}.deb"
+
+  if [[ "${DRY_RUN_VALIDATE}" -eq 1 ]]; then
+    printf 'CONTAINER_CTX_OK DISTRO=%s ARCH=%s VERSION=%s EXPECTED_SSL=%s RT_DEB=%s\n' \
+      "${DISTRO}" "${ARCH}" "${VERSION}" "${expected_ssl}" "${rt_deb}"
+    exit 0
+  fi
+
+  pre_dev="$(dpkg-query -W -f='${Package}\n' | grep -E -- '-dev$' || true)"
+  [[ -z "${pre_dev}" ]] || fail "Clean runtime base image unexpectedly contains -dev packages: ${pre_dev}"
+  pre_qt="$(dpkg-query -W -f='${Package}\n' | grep -E '^(libqt5|qtbase5|qt5-)' || true)"
+  [[ -z "${pre_qt}" ]] || fail "Clean runtime base image unexpectedly contains system Qt5: ${pre_qt}"
+  pass "Clean non-dev base container verified (0 -dev pkgs, 0 system Qt5)"
+
+  [[ -f "${rt_deb}" ]] || fail "Missing runtime deb: ${rt_deb}"
+  apt-get update
+  apt-get install -y --no-install-recommends "${rt_deb}"
+
+  post_dev="$(dpkg-query -W -f='${Package}\n' | grep -E -- '-dev$' || true)"
+  [[ -z "${post_dev}" ]] || fail "xgc-qt515-runtime pulled -dev packages: ${post_dev}"
+  post_qt="$(dpkg-query -W -f='${Package}\n' | grep -E '^(libqt5|qtbase5|qt5-|qtsvg5|qtchooser)' || true)"
+  [[ -z "${post_qt}" ]] || fail "xgc-qt515-runtime pulled system Qt5 packages: ${post_qt}"
+  pass "Cold-install verified clean: 0 -dev packages, 0 system Qt5 packages"
+
+  QT_PREFIX="/opt/xgc/toolchains/qt/5.15.19"
+  verify_ldd_tree "${QT_PREFIX}"
+
+  if ! QT_QPA_PLATFORM=offscreen QT_DEBUG_PLUGINS=1 \
+    /smoke-bin/qt515_tls_smoke --gui --expected-ssl-prefix "${expected_ssl}" --dump-maps /tmp/runtime.maps \
+    > /tmp/smoke.stdout 2> /tmp/debug-plugins.log; then
+    echo "[FAIL] qt515_tls_smoke exited non-zero inside clean runtime container:" >&2
+    cat /tmp/smoke.stdout >&2 || true
+    tail -n 100 /tmp/debug-plugins.log >&2 || true
+    exit 1
+  fi
+  cat /tmp/smoke.stdout
+
+  bash /repo/tests/verify_single_qt_maps.sh \
+    --mode maps \
+    --maps-file /tmp/runtime.maps \
+    --expected-qt-prefix "${QT_PREFIX}"
+
+  bash /repo/tests/verify_single_qt_maps.sh \
+    --mode plugins \
+    --log /tmp/debug-plugins.log \
+    --expected-qt-prefix "${QT_PREFIX}"
+
+  bash /repo/tests/verify_lgplv3_swap.sh \
+    --bin /smoke-bin/qt515_tls_smoke \
+    --qt-lib-dir "${QT_PREFIX}/lib" \
+    --bin-args "--version"
+
+  echo "[SUMMARY] Stage 2a clean non-dev runtime verification PASSED (${DISTRO}/${ARCH}, version=${VERSION})"
+  exit 0
+fi
 
 if [[ "${SELF_TEST_LDD}" -eq 1 ]]; then
   run_self_test_ldd
@@ -200,4 +221,4 @@ docker run --rm --platform "linux/${ARCH}" \
   -v "${DEB_DIR}:/debs:ro" \
   -v "${SMOKE_BIN}:/smoke-bin/qt515_tls_smoke:ro" \
   "${BASE_IMAGE}" \
-  bash /repo/packaging/verify-clean-runtime-in-docker.sh --run-in-container
+  bash /repo/packaging/verify-clean-runtime-in-docker.sh --distro "${DISTRO}" --arch "${ARCH}" --version "${VERSION}" --run-in-container

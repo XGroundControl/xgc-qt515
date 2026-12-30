@@ -2,7 +2,7 @@ schema: xgc2.product.v1
 id: xgc-qt515
 name: XGC Qt 5.15.19 Toolchain
 kind: toolchain-apt
-version: 5.15.19-1
+version: 5.15.19-2
 summary: >-
   Self-contained LGPLv3 Qt 5.15.19 (qtbase + qtsvg only, zero QtWayland, zero ROS)
   runtime and development Debian packages under /opt/xgc/toolchains/qt/5.15.19.
@@ -40,8 +40,8 @@ release:
   requires: []
   dependency_policy: {}
   apt_versions:
-    focal: 5.15.19-1~focal
-    noble: 5.15.19-1~noble
+    focal: 5.15.19-2~focal
+    noble: 5.15.19-2~noble
 
 ownership:
   paths:
