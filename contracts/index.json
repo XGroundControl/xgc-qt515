@@ -1,0 +1,21 @@
+{
+  "schema": "xgc.interfaces.v1",
+  "owner": "xgc-qt515",
+  "provides": [
+    {
+      "id": "toolchain.qt515-runtime",
+      "major": 1,
+      "definition": "packaging/debian/xgc-qt515-runtime.control.in",
+      "test": "tests/verify_lgplv3_swap.sh",
+      "artifact": "xgc-qt515-runtime"
+    },
+    {
+      "id": "toolchain.qt515-cmake-guard",
+      "major": 1,
+      "definition": "cmake/XgcQt515Guard.cmake",
+      "test": "tests/run_guard_tests.sh",
+      "artifact": "xgc-qt515-dev"
+    }
+  ],
+  "consumes": []
+}

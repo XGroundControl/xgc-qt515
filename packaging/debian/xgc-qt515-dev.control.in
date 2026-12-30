@@ -1,0 +1,13 @@
+Package: xgc-qt515-dev
+Version: @VERSION@
+Architecture: @ARCH@
+Section: libdevel
+Priority: optional
+Maintainer: XGroundControl Maintainers <apt@xgroundcontrol.com>
+Depends: xgc-qt515-runtime (= @VERSION@), @DEV_DEPENDS@
+Description: XGC Qt 5.15.19 isolated development toolchain (qtbase + qtsvg)
+ Unmodified Qt 5.15.19 headers, CMake targets, pkg-config files, host build
+ tools (qmake, moc, uic, rcc, qlalr, qvkgen, syncqt.pl under GPL-3.0-only
+ WITH Qt-GPL-exception-1.0), mkspecs, separate aggregate XgcQt515Guard.cmake,
+ and embedded Complete Corresponding Source under
+ /usr/share/xgc-qt515/corresponding-source/. Zero ROS dependencies.

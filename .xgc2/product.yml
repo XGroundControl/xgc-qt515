@@ -1,0 +1,51 @@
+schema: xgc2.product.v1
+id: xgc-qt515
+name: XGC Qt 5.15.19 Toolchain
+kind: toolchain-apt
+version: 5.15.19-1
+summary: >-
+  Self-contained LGPLv3 Qt 5.15.19 (qtbase + qtsvg only, zero QtWayland, zero ROS)
+  runtime and development Debian packages under /opt/xgc/toolchains/qt/5.15.19.
+
+apt:
+  distribution: focal,noble
+  install:
+    - xgc-qt515-runtime
+    - xgc-qt515-dev
+  packages:
+    - xgc-qt515-runtime
+    - xgc-qt515-dev
+  package_architectures:
+    xgc-qt515-runtime:
+      - amd64
+    xgc-qt515-dev:
+      - amd64
+  depends: []
+
+usage:
+  install: |
+    sudo apt update
+    sudo apt install xgc-qt515-runtime xgc-qt515-dev
+  notes: |
+    Installed strictly under /opt/xgc/toolchains/qt/5.15.19 without modifying
+    system Qt or /etc/ld.so.conf.d. Zero ROS dependencies.
+  smoke_test: |
+    /opt/xgc/toolchains/qt/5.15.19/bin/qmake -query QT_VERSION
+
+release:
+  repository: XGroundControl/xgc-qt515
+  ref: main
+  ci_workflow: ci.yml
+  workflow: release.yml
+  requires: []
+  dependency_policy: {}
+  apt_versions:
+    focal: 5.15.19-1~focal
+    noble: 5.15.19-1~noble
+
+ownership:
+  paths:
+    - /opt/xgc/toolchains/qt/5.15.19
+    - /usr/share/doc/xgc-qt515-runtime
+    - /usr/share/doc/xgc-qt515-dev
+    - /usr/share/xgc-qt515/corresponding-source

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ProbePanel</class>
+ <widget class="QWidget" name="ProbePanel">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>160</width>
+    <height>80</height>
+   </rect>
+  </property>
+  <widget class="QLabel" name="statusLabel">
+   <property name="text">
+    <string>xgc-qt515-sdk</string>
+   </property>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

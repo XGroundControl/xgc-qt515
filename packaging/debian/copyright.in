@@ -1,0 +1,67 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: qtbase + qtsvg (Qt 5.15.19)
+Source: https://download.qt.io/archive/qt/5.15/5.15.19/submodules/
+
+Files: opt/xgc/toolchains/qt/5.15.19/lib/*
+       opt/xgc/toolchains/qt/5.15.19/plugins/*
+       opt/xgc/toolchains/qt/5.15.19/include/*
+       opt/xgc/toolchains/qt/5.15.19/mkspecs/*
+Copyright: 2015-2026 The Qt Company Ltd. and contributors
+License: LGPL-3.0-only or GPL-3.0-only
+Comment:
+ Unmodified upstream Qt 5.15.19 runtime libraries, plugins, headers, and
+ mkspecs (qtbase + qtsvg submodules only; zero QtWayland; zero GPLv3-only
+ runtime modules). Bundled src/3rdparty/* components retain their respective
+ upstream open-source licenses as itemized in THIRD_PARTY_NOTICES.txt.
+ No XGC noncommercial or proprietary restriction applies to Qt.
+
+Files: opt/xgc/toolchains/qt/5.15.19/bin/qmake
+       opt/xgc/toolchains/qt/5.15.19/bin/moc
+       opt/xgc/toolchains/qt/5.15.19/bin/uic
+       opt/xgc/toolchains/qt/5.15.19/bin/rcc
+       opt/xgc/toolchains/qt/5.15.19/bin/qlalr
+       opt/xgc/toolchains/qt/5.15.19/bin/qvkgen
+       opt/xgc/toolchains/qt/5.15.19/bin/syncqt.pl
+Copyright: 2015-2026 The Qt Company Ltd. and contributors
+License: GPL-3.0-only with Qt-GPL-exception-1.0
+Comment:
+ Upstream Qt 5.15.19 host build tools shipped in xgc-qt515-dev only.
+ Licensed under GNU General Public License version 3.0 with The Qt Company
+ GPL Exception 1.0 (full texts appended below).
+
+Files: usr/share/xgc-qt515/corresponding-source/*
+Copyright: 2015-2026 The Qt Company Ltd. and contributors
+           2026 XGroundControl Maintainers
+License: LGPL-3.0-only or (GPL-3.0-only with Qt-GPL-exception-1.0)
+Comment:
+ Complete Corresponding Source embedded in xgc-qt515-dev: verified upstream
+ Qt 5.15.19 source tarballs (qtbase + qtsvg), build/packaging control scripts,
+ Dockerfile, host package lists, config.summary, and CCS_SHA256SUMS.
+ Zero noncommercial restriction applies to these files.
+@DEV_GUARD_STANZA@
+Comment:
+ Durable Anonymous Complete Corresponding Source (CCS) — LGPL-3.0 Section 4(d)(1) & Section 6:
+   - qtbase-everywhere-opensource-src-5.15.19.tar.xz
+     Size: 51588440 bytes
+     SHA-256: 51e91c73abacab81e64efd01bf95794e79c0e605ad80947a024769f0dd620a32
+   - qtsvg-everywhere-opensource-src-5.15.19.tar.xz
+     Size: 1867700 bytes
+     SHA-256: cabc95fc12fa84c92e95f08660742a0ce297e6db3deadbefbe7fbec4769b8c13
+   Complete Corresponding Source (verified upstream .tar.xz tarballs, exact build
+   and packaging scripts, ci/Dockerfile, ci/apt-host-<suite>.txt, config.summary,
+   and CCS_SHA256SUMS) is embedded directly inside xgc-qt515-dev under
+   /usr/share/xgc-qt515/corresponding-source/ and distributed anonymously at:
+     - APT pool: https://apt.xgroundcontrol.com/pool/@DISTRO@/main/x/xgc-qt515-dev/xgc-qt515-dev_@VERSION@_@ARCH@.deb
+       (or `apt-get download xgc-qt515-dev=@VERSION@`)
+     - Public source tag: https://github.com/XGroundControl/xgc-qt515/tree/v@BASE_VERSION@
+     - Upstream Qt archive: @CCS_MIRROR_URL@
+   See CCS_MANIFEST.txt alongside this file. No email request is required.
+ .
+ Dynamic Relinking & LGPL-3.0 Non-Restriction Guarantee:
+   Shared libraries under /opt/xgc/toolchains/qt/5.15.19/lib use DT_RUNPATH
+   ($ORIGIN / $ORIGIN/../../lib; never DT_RPATH). Users may replace these
+   libraries or override them via LD_LIBRARY_PATH at runtime. No XGC
+   noncommercial or proprietary term restricts any rights granted by
+   LGPL-3.0-only or GPL-3.0-only with Qt-GPL-exception-1.0 for Qt.
+   Upstream obligations reference:
+   https://www.qt.io/development/open-source-lgpl-obligations

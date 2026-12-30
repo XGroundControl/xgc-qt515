@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/xgc">
+    <file>badge.svg</file>
+  </qresource>
+</RCC>

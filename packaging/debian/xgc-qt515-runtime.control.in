@@ -1,0 +1,16 @@
+Package: xgc-qt515-runtime
+Version: @VERSION@
+Section: libs
+Priority: optional
+Architecture: @ARCH@
+Maintainer: XGroundControl Maintainers <apt@xgroundcontrol.com>
+Depends: @RUNTIME_DEPENDS@
+Description: XGC Qt 5.15.19 LGPLv3 runtime libraries (qtbase + qtsvg, @DISTRO@)
+ Self-contained Qt 5.15.19 runtime shared libraries and required XCB,
+ offscreen, imageformat, SVG, and input-context plugins installed under
+ /opt/xgc/toolchains/qt/5.15.19.
+ .
+ Built from unmodified upstream qtbase and qtsvg 5.15.19 sources under
+ LGPL-3.0-only with zero GPLv3-only Qt modules, zero QtWayland, and zero ROS
+ dependencies. Uses DT_RUNPATH ($ORIGIN / $ORIGIN/../../lib) rather than
+ DT_RPATH to preserve LGPL-3.0 Section 4(d)(1) LD_LIBRARY_PATH replacement.
